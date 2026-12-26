@@ -5,7 +5,8 @@
  * this architecture's biggest SEO weakness. So after `vite build` we write a
  * real HTML file per tool route, each with its own title, description,
  * canonical, Open Graph tags, JSON-LD and an <h1> plus a static summary and
- * the tool's paragraph from src/lib/registry/about.ts.
+ * the tool's paragraph from src/lib/registry/about.ts. /privacy gets the same
+ * treatment from src/lib/privacy.ts.
  *
  * This composes with Cloudflare rather than fighting it: real assets take
  * priority over `not_found_handling`, so /diff serves the prerendered file
@@ -14,6 +15,12 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import {
+  PRIVACY_SECTIONS,
+  PRIVACY_SUMMARY,
+  PRIVACY_TITLE,
+  PRIVACY_UPDATED,
+} from '../src/lib/privacy'
 import { ABOUT } from '../src/lib/registry/about'
 import { VISIBLE_TOOLS } from '../src/lib/registry/index'
 import { CATEGORY_LABELS } from '../src/lib/registry/types'
@@ -29,20 +36,26 @@ function escapeHtml(s: string): string {
     .replace(/"/g, '&quot;')
 }
 
-function headFor(tool: (typeof VISIBLE_TOOLS)[number]): string {
-  const title = `${tool.title} — devtools`
-  const url = `${SITE}/${tool.slug}`
-  const desc = tool.blurb
+interface Page {
+  readonly path: string
+  readonly name: string
+  readonly desc: string
+  /** schema.org type and its own properties; name, description and url are added. */
+  readonly schema: { readonly '@type': string } & Record<string, unknown>
+  readonly body: string
+  readonly priority: string
+}
+
+function headFor(page: Page): string {
+  const title = `${page.name} — devtools`
+  const url = `${SITE}/${page.path}`
+  const desc = page.desc
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: tool.title,
+    name: page.name,
     description: desc,
     url,
-    applicationCategory: 'DeveloperApplication',
-    operatingSystem: 'Any',
-    browserRequirements: 'Requires JavaScript',
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    ...page.schema,
   }
 
   return [
@@ -79,7 +92,46 @@ function bodyFor(tool: (typeof VISIBLE_TOOLS)[number]): string {
   ].join('\n      ')
 }
 
+function toolPage(tool: (typeof VISIBLE_TOOLS)[number]): Page {
+  return {
+    path: tool.slug,
+    name: tool.title,
+    desc: tool.blurb,
+    schema: {
+      '@type': 'WebApplication',
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Any',
+      browserRequirements: 'Requires JavaScript',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    body: bodyFor(tool),
+    priority: '0.8',
+  }
+}
+
+const PRIVACY_PAGE: Page = {
+  path: 'privacy',
+  name: PRIVACY_TITLE,
+  desc: PRIVACY_SUMMARY,
+  schema: { '@type': 'WebPage', dateModified: PRIVACY_UPDATED },
+  body: [
+    '<div class="prerender">',
+    `<h1>${escapeHtml(PRIVACY_TITLE)}</h1>`,
+    `<p>${escapeHtml(PRIVACY_SUMMARY)}</p>`,
+    ...PRIVACY_SECTIONS.flatMap(({ heading, paragraphs, links = [] }) => [
+      `<h2>${escapeHtml(heading)}</h2>`,
+      ...paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`),
+      ...links.map((l) => `<p><a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a></p>`),
+    ]),
+    `<p>Last updated ${PRIVACY_UPDATED}</p>`,
+    '</div>',
+  ].join('\n      '),
+  priority: '0.3',
+}
+
 async function main() {
+  const pages = [...VISIBLE_TOOLS.map(toolPage), PRIVACY_PAGE]
+
   const shell = await readFile(join(DIST, 'index.html'), 'utf8')
 
   // Replace the shell's head block between <title> and the last meta we own.
@@ -91,37 +143,36 @@ async function main() {
   const headEndClose = shell.indexOf('/>', headEnd) + 2
 
   await Promise.all(
-    VISIBLE_TOOLS.map(async (tool) => {
+    pages.map(async (page) => {
       const html =
         shell.slice(0, headStart) +
-        headFor(tool) +
+        headFor(page) +
         shell.slice(headEndClose).replace(
           '<div id="root"></div>',
-          `<div id="root">\n      ${bodyFor(tool)}\n    </div>`,
+          `<div id="root">\n      ${page.body}\n    </div>`,
         )
 
-      const dir = join(DIST, tool.slug)
+      const dir = join(DIST, page.path)
       await mkdir(dir, { recursive: true })
       await writeFile(join(dir, 'index.html'), html, 'utf8')
     }),
   )
-  const written = VISIBLE_TOOLS.length
 
   const now = new Date().toISOString().slice(0, 10)
   const sitemap = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     `  <url><loc>${SITE}/</loc><lastmod>${now}</lastmod><priority>1.0</priority></url>`,
-    ...VISIBLE_TOOLS.map(
-      (t) =>
-        `  <url><loc>${SITE}/${t.slug}</loc><lastmod>${now}</lastmod><priority>0.8</priority></url>`,
+    ...pages.map(
+      (p) =>
+        `  <url><loc>${SITE}/${p.path}</loc><lastmod>${now}</lastmod><priority>${p.priority}</priority></url>`,
     ),
     '</urlset>',
     '',
   ].join('\n')
   await writeFile(join(DIST, 'sitemap.xml'), sitemap, 'utf8')
 
-  console.log(`seo: prerendered ${written} tool pages + sitemap.xml`)
+  console.log(`seo: prerendered ${pages.length} pages + sitemap.xml`)
 }
 
 await main()

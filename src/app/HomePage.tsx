@@ -13,7 +13,12 @@ export default function HomePage() {
         <h1 className="text-[15px] font-semibold">Developer tools</h1>
         <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">
           <ShieldCheck size={14} className="shrink-0 text-add" aria-hidden />
-          Everything runs in your browser. Nothing you paste is ever uploaded.
+          <span>
+            Everything runs in your browser. Nothing you paste is ever uploaded.{' '}
+            <Link to="/privacy" className="py-3.5 underline underline-offset-2 hover:text-fg md:py-0">
+              Privacy
+            </Link>
+          </span>
         </p>
 
         {pinned.length > 0 && <ToolSection label="Pinned" tools={pinned} />}
