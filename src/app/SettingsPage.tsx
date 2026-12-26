@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { Trash2 } from 'lucide-react'
 import { TOOLS } from '@/lib/registry'
 import { clearAllData } from '@/lib/persist/clear'
@@ -32,7 +33,10 @@ export default function SettingsPage() {
       <h1 className="text-[15px] font-semibold">Settings</h1>
       <p className="mt-1 max-w-prose text-[13px] text-muted">
         Everything is stored locally in this browser. It is never sent anywhere, and it is not
-        synced between devices.
+        synced between devices.{' '}
+        <Link to="/privacy" className="py-3.5 underline underline-offset-2 hover:text-fg md:py-0">
+          Privacy
+        </Link>
       </p>
 
       <section className="panel mt-5 max-w-2xl p-3">

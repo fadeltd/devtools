@@ -6,7 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+- A privacy page at `/privacy`, linked from the home page and Settings: what stays in your browser, which tools save nothing, how to delete saved data, what a share link contains, and what Cloudflare can see as the host.
 
 ## [0.18.0] — 2026-11-18
 
