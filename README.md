@@ -11,7 +11,7 @@
 
 ## Why another one?
 
-Every other online JSON formatter, base64 decoder and diff checker sends what you paste to a server. This one has no backend: it is static files on a CDN, makes zero network requests, and works offline after the first visit. Paste a production token, an API response or a customer record without thinking about it.
+Every other online JSON formatter, base64 decoder and diff checker sends what you paste to a server. This one has no backend: it is static files on a CDN, never sends your input anywhere, and works offline after the first visit. Paste a production token, an API response or a customer record without thinking about it.
 
 It also does what the free sites usually don't: reports **every** JSON error with line, column and caret; **expands JSON serialised inside strings** (structured logs, double-encoded too); and never adds the **phantom blank line** to your lists.
 
@@ -61,6 +61,10 @@ It also does what the free sites usually don't: reports **every** JSON error wit
 - **[Color Converter](https://devtools.fadeltd.dev/color)** — hex ↔ RGB ↔ HSL ↔ OKLCH with gamut warnings
 - **[WCAG Contrast Checker](https://devtools.fadeltd.dev/contrast)** — AA/AAA verdicts and the nearest passing color
 
+## Desktop app
+
+[**DevTools Desktop**](https://github.com/fadeltd/devtools-desktop) is an offline companion app for macOS, Windows and Linux, written in Rust, with a smaller set of tools. It has no packaged release yet; its README explains how to build it from source.
+
 ## Development
 
 Requires Node ≥ 22.12 and pnpm. **pnpm only** — never npm or yarn.
@@ -91,4 +95,4 @@ MIT — see [LICENSE](LICENSE). The bundled fonts are third-party works under th
 
 ## Stack
 
-Vite · React · TypeScript · Tailwind · Cloudflare Workers static assets. No backend, no analytics, no third-party requests — fonts are self-hosted so the page contacts nothing but its own origin.
+Vite · React · TypeScript · Tailwind · Cloudflare Workers static assets. No backend and no analytics, and everything the page loads, fonts included, comes from its own origin. Cloudflare, as the host, also asks some browsers to report failed connections to it; the [privacy page](https://devtools.fadeltd.dev/privacy) covers what it can see.
